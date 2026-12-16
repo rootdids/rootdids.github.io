@@ -178,6 +178,13 @@ main {
 }
 .tile-multi .tile-tag { color: var(--gold); }
 
+.tile-warn {
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+}
+.tile-warn .tile-tag { color: var(--accent); }
+.tile-warn .tile-sub { color: var(--accent); }
+
 .tile-new {
   border-left-color: var(--accent);
   background: linear-gradient(135deg, var(--bg-tile) 0%, #2a0a1a 100%);
