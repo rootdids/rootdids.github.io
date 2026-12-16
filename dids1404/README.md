@@ -1,19 +1,30 @@
 # GoldHEN 14.04 — one-button host
 
-14.04 by saudiD0s · GoldHEN port by Dids
+14.04 HEN by saudiD0s (https://github.com/saudid0s/1404hen)
+Online host adapter by Dids
 RMG Discord: https://discord.gg/rawmoddersgroup
 
-Local-serve host for PS4 FW 14.04, GoldHEN as the loaded payload.
+One-click host for PS4 FW 14.04, GoldHEN as the loaded payload.
 
-## Run
+## Public host (one click, nothing to install)
+
+Open on the PS4 browser:
+
+    https://rootdids.github.io/dids1404/
+
+Wait for the button to say **JB**, press it once. `shim.js` in-page proxies
+the three serve_1404 routes (`/cmd`, `/result`, `/t`), so no Python server is
+needed and GitHub Pages is enough. The seven staged gates still run; the
+chain is byte-for-byte the same as the local-serve build.
+
+## Local dev (debugging the chain)
+
+For stage-by-stage inspection with a live REPL, keep the Python server:
 
     python serve_1404.py
 
-On the PS4 browser open `http://<this-pc>:1992/index.html`, wait for the
-button to say **JB**, press it once. The chain runs, `goldhen.bin` is mapped
-RWX and launched.
-
-`--port N` moves it off 1992 if you are also running another host script.
+On the PS4 browser open `http://<this-pc>:1992/h.html` (NOT `index.html`,
+which now runs the online shim). `--port N` moves it off 1992.
 
 ## Payload slot
 

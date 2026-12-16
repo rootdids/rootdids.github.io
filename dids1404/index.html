@@ -3,156 +3,238 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GoldHEN 14.04 — Dids</title>
+<title>PS4 14.04 GoldHEN — Dids</title>
 <style>
+  /* ------------------------------------------------------------------------
+     Theme aligned with ../style.css — deep purple on near-black.
+     Variables inlined so the 14.04 page works stand-alone on a PS4 browser
+     with no reliance on the parent stylesheet.
+     ------------------------------------------------------------------------ */
+  :root{
+    --bg:#0a0510; --bg-raised:#140a1f; --bg-tile:#1a0f29; --bg-tile-hi:#241339;
+    --border:#2a1540; --border-hi:#4a2770;
+    --purple:#7c3aed; --purple-hi:#a855f7; --purple-dim:#5b21b6;
+    --text:#ece6f5; --muted:#998bb3; --gold:#d4af37; --green:#16a34a;
+    --red:#ff756d;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
   *{-webkit-box-sizing:border-box;box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#0c1118;color:#eef3f7;
-    font:18px/1.55 Arial,sans-serif;-webkit-user-select:none;user-select:none}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font:16px/1.55 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+    -webkit-user-select:none;user-select:none;
+    background:
+      radial-gradient(1200px 500px at 20% -10%, rgba(124,58,237,0.18), transparent 60%),
+      radial-gradient(900px 400px at 100% 10%, rgba(168,85,247,0.10), transparent 60%),
+      var(--bg);}
   #state,#out{display:none!important}
-  main{height:100%;display:-webkit-box;display:-webkit-flex;display:flex;
-    -webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;
-    -webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;
-    -webkit-box-align:center;-webkit-align-items:center;align-items:center;padding:20px}
-  h1{margin:0;font-size:34px;letter-spacing:1px;font-weight:bold}
-  #gobtn{margin-top:30px;width:70vw;max-width:420px;padding:28px 12px;
-    border:1px solid #3f7d69;border-radius:14px;background:#101a20;
-    color:#65e6b3;font-size:42px;font-weight:bold;letter-spacing:3px}
-  #gobtn:focus{outline:3px solid #65e6b3}
-  #gobtn[disabled]{color:#9aa6b2;border-color:#39454f}
-  #gobtn.done{color:#62e28e;border-color:#2f8151}
-  #gobtn.bad{color:#ff756d;border-color:#7a3834}
-  #rail{width:70vw;max-width:420px;height:5px;margin-top:22px;background:#1b242c;
+
+  .bar{display:flex;justify-content:space-between;align-items:center;
+    padding:14px 22px;border-bottom:1px solid var(--border);
+    background:rgba(10,5,16,0.85)}
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand-mark{font-family:var(--mono);color:var(--purple-hi);
+    font-size:13px;letter-spacing:.02em}
+  .brand-name{font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+    font-size:13px}
+  .pill{display:inline-block;padding:6px 12px;font-size:12px;
+    font-family:var(--mono);color:var(--text);background:transparent;
+    border:1px solid var(--border-hi);border-radius:999px;text-decoration:none}
+  .pill:hover{background:var(--purple-dim);border-color:var(--purple-hi)}
+
+  main{min-height:calc(100% - 50px);display:flex;flex-direction:column;
+    justify-content:center;align-items:center;padding:28px 22px 48px;
+    max-width:1040px;margin:0 auto}
+
+  h1{margin:0;font-size:32px;letter-spacing:.02em;font-weight:600}
+  h1::before{content:"> ";color:var(--purple-hi);font-family:var(--mono)}
+
+  #sub{margin-top:8px;font-size:13px;color:var(--muted);font-family:var(--mono)}
+
+  #gobtn{margin-top:30px;width:min(70vw,420px);padding:28px 12px;
+    background:var(--bg-tile);border:1px solid var(--border-hi);
+    border-left:3px solid var(--purple-dim);
+    color:var(--purple-hi);font-size:42px;font-weight:700;letter-spacing:4px;
+    font-family:var(--mono);cursor:pointer;
+    transition:background .15s,border-color .15s,color .15s,transform .08s}
+  #gobtn:hover:not([disabled]){background:var(--bg-tile-hi);
+    border-color:var(--purple-hi);border-left-color:var(--purple-hi);
+    color:var(--text)}
+  #gobtn:active:not([disabled]){transform:translateY(1px)}
+  #gobtn:focus{outline:3px solid var(--purple-hi);outline-offset:2px}
+  #gobtn[disabled]{color:var(--muted);border-color:var(--border);
+    border-left-color:var(--border);cursor:default}
+  #gobtn.done{color:#9affc2;border-color:#2f8151;border-left-color:#22c55e}
+  #gobtn.bad{color:var(--red);border-color:#7a3834;border-left-color:#7a3834}
+
+  #rail{width:min(70vw,420px);height:5px;margin-top:22px;
+    background:#1b1125;border:1px solid var(--border);
     border-radius:3px;overflow:hidden}
-  #fill{height:100%;width:0;background:#65e6b3;-webkit-transition:width .3s;transition:width .3s}
-  #fill.done{background:#62e28e} #fill.bad{background:#ff756d}
-  #gostat{margin-top:14px;min-height:22px;color:#6d7b88;
-    font:13px/1.5 Consolas,monospace;direction:ltr;text-align:center}
-  #gostat.ok{color:#62e28e} #gostat.bad{color:#ff756d}
+  #fill{height:100%;width:0;background:var(--purple-hi);
+    transition:width .3s}
+  #fill.done{background:#22c55e}
+  #fill.bad{background:var(--red)}
+
+  #gostat{margin-top:14px;min-height:22px;color:var(--muted);
+    font:13px/1.5 var(--mono);text-align:center;max-width:min(90vw,520px)}
+  #gostat.ok{color:#9affc2}
+  #gostat.bad{color:var(--red)}
+
+  #ckstat{margin-top:6px;min-height:18px;max-width:min(90vw,520px);
+    color:#6d5a85;font:11px/1.4 var(--mono);text-align:center;
+    overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+  .credit{margin-top:40px;padding-top:18px;border-top:1px solid var(--border);
+    font-size:12px;color:var(--muted);font-family:var(--mono);text-align:center;
+    max-width:min(90vw,520px);line-height:1.6}
+  .credit-row{margin-top:4px;word-break:break-all}
+  .credit-link{color:var(--purple-hi);text-decoration:none;
+    border-bottom:1px dashed var(--border-hi)}
+  .credit-link:hover{color:var(--text);border-bottom-color:var(--purple-hi)}
+  .credit-name{color:var(--text);font-weight:600}
 </style>
 </head>
 <body>
-<div id="state"></div><div id="out"></div>
-<main>
-  <h1>GoldHEN 14.04</h1>
-  <div style="margin:18px 0 6px;padding:12px 16px;max-width:460px;
-              border:1px solid #7a3834;border-radius:10px;
-              background:#1b1113;color:#ff756d;
-              font:13px/1.5 Consolas,monospace;text-align:center">
-    LOCALHOST ONLY<br>
-    This page needs <b>serve_1404.py</b> running on your PC on the same LAN.<br>
-    It will NOT arm from this public host.
+
+<header class="bar">
+  <div class="brand">
+    <span class="brand-mark">[ps4]</span>
+    <span class="brand-name">14.04 GoldHEN</span>
   </div>
+  <nav class="bar-right">
+    <a href="../index.html" class="pill">Back</a>
+  </nav>
+</header>
+
+<div id="state"></div><div id="out"></div>
+
+<main>
+  <h1>PS4 14.04 GoldHEN</h1>
+  <div id="sub">cold boot &middot; one press &middot; hit JB</div>
+
   <button id="gobtn" disabled>WAIT</button>
   <div id="rail"><div id="fill"></div></div>
   <div id="gostat"></div>
-  <div style="margin-top:22px;color:#6d7b88;font:13px/1.5 Consolas,monospace;text-align:center">
-    14.04 by saudiD0s &middot; GoldHEN port by Dids<br>
-    RMG Discord: https://discord.gg/rawmoddersgroup
-  </div>
+  <div id="ckstat"></div>
+
+  <footer class="credit">
+    <div>Developed by <span class="credit-name">Dids</span></div>
+    <div class="credit-row">
+      14.04 HEN by
+      <a class="credit-link" href="https://github.com/saudid0s/1404hen" target="_blank" rel="noopener">saudiD0s</a>
+      &middot; online host adapter: <span class="credit-name">Dids</span>
+    </div>
+    <div class="credit-row">
+      RMG Discord:
+      <a class="credit-link" href="https://discord.gg/rawmoddersgroup" target="_blank" rel="noopener">https://discord.gg/rawmoddersgroup</a>
+    </div>
+  </footer>
 </main>
 
 <script>
-/* ES5 ONLY on purpose: this runs before anything else on the console.
-   ---------------------------------------------------------------------
-   THE ADDRESS BAR.
-   The bootstrap reads its settings out of location.search, and it is never
-   edited here, so they have to be in the URL when the module loads:
-     chain_afunix.js  repl, verbose, h1, primattempts
-     core.js          slots          <- 5000000 is MEASURED; 500000 gives
-                                        source-covered=false and ADDROF-FAIL
-   They are therefore pushed in with history.replaceState -- no navigation,
-   no second page load -- and taken straight back out again the moment the
-   console's own REPL is up. Waiting for the REPL is not a guess: it only
-   comes up after the whole primitive is built, so every one of those reads
-   is long past by then. (`auto` is NOT read by anything in the chain; the
-   old 14.02 page invented it for its own redirect, which is why there is no
-   redirect here at all.) */
+/* ES5 only: runs before the shim and the module. Pushes the settings the
+   bootstrap reads out of location.search, exactly like serve_1404 would.
+   The chain reads these once; after the primitive is up we tidy the bar.
+     slots=5000000  is MEASURED; 500000 gives source-covered=false / ADDROF-FAIL
+     primattempts=3 is the proven retry count from the 2026-12-05 session */
 (function(){
-  var Q = "h1=1&repl=1&verbose=1&slots=5000000&primattempts=3";
+  var Q = "h1=1&repl=1&slots=5000000&primattempts=3";
   var BARE = location.pathname;
   function set(q){
     try{ history.replaceState(null, "", q ? (BARE + "?" + q) : BARE); }catch(e){}
   }
-  if(location.search.indexOf("slots=")<0) set(Q);
+  /* allow ?verbose=1 or ?slots=N override on the URL */
+  var sm = location.search.match(/[?&]slots=(\d+)/);
+  if(sm) Q = Q.replace("slots=5000000", "slots=" + sm[1]);
+  if(location.search.indexOf("verbose=1")>=0) Q += "&verbose=1";
+  set(Q);
   window.__cleanBar = function(){ set(""); };
 })();
 </script>
 
-<script>
-(function(){
-  var b=document.getElementById("gobtn"),s=document.getElementById("gostat"),
-      f=document.getElementById("fill"),armed=false,pressed=false;
+<!-- The XHR shim.  MUST load before chain_afunix.js so the chain's first
+     XMLHttpRequest construction already sees the proxy. -->
+<script src="./shim.js?v=gold1404-01"></script>
 
-  function get(u,cb){
-    var x=new XMLHttpRequest();
-    x.open("GET",u+(u.indexOf("?")<0?"?":"&")+"_="+(+new Date()),true);
-    x.onreadystatechange=function(){
-      if(x.readyState!==4)return;
-      var j=null;try{j=JSON.parse(x.responseText);}catch(e){}
-      cb(x.status,j);
-    };
-    try{x.send(null);}catch(e){cb(0,null);}
+<script>
+/* UI pump: arm the button when the primitive is up, drive the progress bar
+   from window.__AUTO, tail window.__CKLOG under the status line. */
+(function(){
+  var b = document.getElementById("gobtn"),
+      s = document.getElementById("gostat"),
+      c = document.getElementById("ckstat"),
+      f = document.getElementById("fill"),
+      armed = false, pressed = false, waited = 0;
+
+  function enable(){
+    if(armed || pressed) return;
+    armed = true;
+    b.disabled = false;
+    b.textContent = "JB";
+    s.textContent = "";
+    try { b.focus(); } catch(e){}
+    if (window.__cleanBar) try { window.__cleanBar(); } catch(e){}
   }
 
-  /* ARMING. Not pressable until the console's own REPL is long-polling
-     GET /cmd -- that is what executes the stages, so arming on anything
-     else would queue work nothing is listening for. */
-  var waited=0,arm=setInterval(function(){
-    waited+=1000;
-    get("/jbstat",function(st,j){
-      if(j&&j.page_alive&&!armed&&!pressed){
-        armed=true;clearInterval(arm);
-        if(window.__cleanBar)window.__cleanBar();   /* settings are read; tidy up */
-        b.disabled=false;b.textContent="JB";s.textContent="";
-        try{b.focus();}catch(e){}
-      }
-    });
-    if(waited>240000&&!armed){
-      clearInterval(arm);b.className="bad";s.className="bad";
-      s.textContent="primitive did not come up - cold boot and reload";
+  var arm = setInterval(function(){
+    if (pressed) { clearInterval(arm); return; }
+    waited += 1000;
+    var a = window.__AUTO;
+    if (a && a.armed) { clearInterval(arm); enable(); return; }
+    if (waited > 300000 && !armed) {
+      clearInterval(arm);
+      b.className = "bad"; s.className = "bad";
+      s.textContent = "primitive did not come up - cold boot and reload";
     }
-  },1000);
+  }, 1000);
 
-  b.onclick=function(){
-    if(b.disabled||pressed)return;
-    pressed=true;b.disabled=true;b.textContent="RUN";
-    s.className="";s.textContent="";
-    get("/jb",function(st,j){
-      if(!j||!j.ok){
-        b.className="bad";s.className="bad";
-        s.textContent=(j&&j.why)||("http "+st);
-        return;
+  var poll = null;
+  b.onclick = function(){
+    if (b.disabled || pressed) return;
+    pressed = true; b.disabled = true; b.textContent = "RUN";
+    s.className = ""; s.textContent = "";
+    try { window.__AUTO_START(); } catch(e){
+      s.className = "bad"; s.textContent = (e && e.message) || String(e);
+      return;
+    }
+    poll = setInterval(function(){
+      var a = window.__AUTO;
+      if (!a) return;
+      var tot = a.total || 7;
+      f.style.width = Math.round((a.step || 0) / tot * 100) + "%";
+      try {
+        var L = window.__CKLOG;
+        if (L && L.length) c.textContent = L[L.length - 1];
+      } catch(e){}
+      if (a.state === "running") {
+        b.textContent = "RUN " + (a.step || 0) + "/" + tot;
+        s.textContent = a.phase || "";
+      } else if (a.state === "done") {
+        clearInterval(poll);
+        f.className = "done"; f.style.width = "100%";
+        b.className = "done"; b.textContent = "DONE";
+        s.className = "ok"; s.textContent = a.phase || "GoldHEN launched";
+      } else if (a.state === "failed") {
+        clearInterval(poll);
+        f.className = "bad";
+        b.className = "bad"; b.textContent = "STOP";
+        s.className = "bad"; s.textContent = a.err || "stopped";
       }
-      var poll=setInterval(function(){
-        get("/jbstat",function(st2,k){
-          if(!k)return;
-          var tot=k.total||7;
-          f.style.width=Math.round((k.step||0)/tot*100)+"%";
-          if(k.state==="running"){
-            b.textContent="RUN "+(k.step||0)+"/"+tot;
-            s.textContent=k.phase||"";
-          }else if(k.state==="done"){
-            clearInterval(poll);
-            f.className="done";f.style.width="100%";
-            b.className="done";b.textContent="DONE";
-            s.className="ok";s.textContent="";
-          }else if(k.state==="failed"){
-            clearInterval(poll);
-            f.className="bad";b.className="bad";b.textContent="STOP";
-            s.className="bad";s.textContent=k.err||"stopped";
-          }
-        });
-      },1000);
-    });
+    }, 1000);
   };
 })();
 </script>
 
+<!-- The chain itself.  Pulled last so the shim is ready to catch its first
+     XHR. The module builds the kernel primitive; our shim's intercept of
+     the first GET /cmd flips __AUTO.armed. -->
 <script>
 (function(){
-  var m=document.createElement("script");m.type="module";
-  m.src="./chain_afunix.js?v=fw1404-jb2";document.body.appendChild(m);
+  var m = document.createElement("script");
+  m.type = "module";
+  m.src = "./chain_afunix.js?v=gold1404-01";
+  document.body.appendChild(m);
 })();
 </script>
+
 </body>
 </html>
