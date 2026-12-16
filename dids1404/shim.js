@@ -132,9 +132,17 @@
       gate: ["\"JLE\":true", "\"bad\":0,\"sy_call\":true"],
       timeout: 600000 },
     { label: "safe-exit gate",
+      // Stage 1's safe-release lands on any of five VERDICT labels; three
+      // of them leave sr.SAFE=true and therefore window.__SR_SAFE=true:
+      //   "SAFE-TO-DIE"   — vulnerable pool released cleanly
+      //   "NOTHING-OPEN"  — no pool was open; destructor never runs
+      //   "NOT-RUN"       — SR path was skipped (early return, still SAFE if __SR_SAFE got set)
+      // H4.go() / D4.go() gate on __SR_SAFE === true, not on VERDICT text,
+      // so the pipeline mirrors that: substring "safe":true is the real
+      // signal. Exclusive match — "safe":false never contains it.
       lit: "(function(){return JSON.stringify({safe:window.__SR_SAFE===true," +
            "verdict:(window.__SR&&window.__SR.VERDICT)||null});})()",
-      gate: "\"verdict\":\"SAFE-TO-DIE\"",
+      gate: "\"safe\":true",
       timeout: 60000 }
   ];
   var STAGES_GH = SHARED_HEAD.concat([

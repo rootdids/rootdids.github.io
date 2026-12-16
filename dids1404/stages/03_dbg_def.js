@@ -9,13 +9,19 @@
   // mapping instead of 2 MiB (the payload is 3.03 MiB).
   //
   // BASE: ps4debug-ng v1.3.4 release 2026-11-05 by Pharaoh2k.
-  // DIDS PATCHES: four string slots rebranded to "14.04 Debugger by dids".
-  // Everything else is byte-for-byte identical to upstream.
+  // DIDS PATCHES:
+  //   (a) four string slots rebranded to "14.04 Debugger by dids ❤️".
+  //   (b) 14.04 kernel-patch port — both FW switches (0x57E2, 0xB568)
+  //       now accept 0x57C and route it to the (retargeted) 14.02
+  //       handler.  Both patch-verification tables (0x307B40 and
+  //       0xBE80) carry 14.04 RVAs derived from kernel-14.04.elf
+  //       (17 records drift -0x90, 4 records stable).  26 `lea rdi+X`
+  //       constants in the two handlers were rewritten to match.
   //
   // MEASURED on dids1404debugport.bin
   //   size   3,178,344 B (unchanged from upstream)
   //   head   e9 f0 23 00 00    -> entry 0x23F5 (jmp rel32 = 0x23F0)
-  //   sha256 0f82dd8a099adce9086f1af8b2b3c6c3fcc03be825dd765cd7aead90747b5ccf
+  //   sha256 a0c22abba298e75f5ba3d8ef200352a441570b4351d7cbf728b1752818f6dfbe
   //
   // Identity strings from the patched blob, used as gates:
   //   "ps4debug-NG"            (standalone copy at 0xbe1d, untouched)
@@ -23,13 +29,10 @@
   //   "14.04 Debugger by dids" (the new on-screen notif text)
   //   "libkernel.sprx"         (import table entry)
   //
-  // Firmware support note: this build of ps4debug-ng has EXPLICIT kernel
-  // patch branches for 14.00 and 14.02 only.  On 14.04 the listener on
-  // TCP :744 still boots and the branded notif is still shown, but the
-  // kernel patch branch falls through to the "unsupported firmware --
-  // kernel not patched" klog line.  Full 14.04 kernel patching is a
-  // follow-up: extend the FW switch to recognise 0x57C and bindiff the
-  // patch sites against kernel-14.04.elf before trusting the hooks.
+  // Firmware support: 14.00 (untouched 14.00 branch), 14.04 (new).
+  // 14.02 verification will fail under this blob — its handler now
+  // compares against 14.04 kernel bytes.  The console this blob
+  // targets is on 14.04.
   //
   // NOTHING IS LAUNCHED HERE. D4.go() is a separate call.
   // =====================================================================
@@ -40,7 +43,7 @@
   var URL4 = "./dids1404debugport.bin";
   var WANT_BYTES = 3178344, WANT_ENTRY = 0x23F5, CH = 0x10000;
   var WANT_CHUNKS = 49;
-  var WANT_SHA = "0f82dd8a099adce9086f1af8b2b3c6c3fcc03be825dd765cd7aead90747b5ccf";
+  var WANT_SHA = "a0c22abba298e75f5ba3d8ef200352a441570b4351d7cbf728b1752818f6dfbe";
 
   function L(tag, d){
     try {
