@@ -1,42 +1,42 @@
 (function () {
-  // ===================================================================
-  // H4 -- the 14.04 HEN loader for the zrm page.
+  // =====================================================================
+  // H4 -- the 14.04 GoldHEN loader for the zrm page.
   //
-  // Same five calls as the proven 14.02 route (HENBIN/HENRWX/HENCOPY/
-  // HENCHECK/HENGO), with ONE difference that matters: the allowlist is
-  // rebuilt from OUR blob, measured offline against hen.bin itself, not
-  // inherited from the 14.02 profile. The 1402 gates would all FAIL here
-  // and failing them would be the correct answer -- 1404 is a different
-  // build with its own dispatcher arms.
+  // Upstream (saudiD0s/1404hen) mapped and launched `hen_1404_v2.bin`,
+  // the bare HEN kexec stub, leaving GoldHEN itself as a follow-on
+  // install the user had to arrange over FTP or USB.  On this build the
+  // user has already dropped a real GoldHEN build into the repo as
+  // `goldhen.bin`, so this loader skips the HEN-stub intermediate step
+  // and launches GoldHEN directly as a userland pthread.  GoldHEN does
+  // its own kernel install ("[GoldHEN] Installing GoldHEN in Kernel...")
+  // once it is running, so no separate HEN layer is required.
   //
-  // MEASURED on E:\Ps4-expoit\1404hen\hen.bin, 574,304 B,
-  // sha256 286b451f..ebb1b, head e9 8b 59 00 00 -> entry 0x5990, 9 chunks:
-  //      0x59db   66 2d da 01 66 3d a2 03   sub ax,0x1da ; cmp ax,0x3a2
-  //                                         (the range top is 474+930 = 1404,
-  //                                          the 1402 form 0x3a0 is GONE)
-  //      0x1266c  66 81 ff 7c 05            cmp di,0x57c      (1402 @0x1265e)
-  //      0x2720   66 81 7c 24 16 7c 05      cmp [rsp+0x16],0x57c  (@0x2713)
-  //      0x3b4c   66 81 fe 7c 05            cmp si,0x57c      (@0x3b41)
-  //      0x51e9   66 41 81 fe 7c 05         cmp r14w,0x57c    (@0x51dd)
-  //      0xc8c0   "[HEN]"                   the config tag
-  //   no "[GoldHEN]" anywhere, "/data" present at 0xb7b0, and the
-  //   restart-suppression codegen is absent in BOTH the 1402 and the 1404
-  //   form, so HEN may restart ShellUI itself.
+  // The symbol name stays `H4` (not `G4`) because shim.js's seven-stage
+  // pipeline already references H4.load/mapit/check/go -- renaming it
+  // would ripple into the pipeline table for no behavioural benefit.
   //
-  // Each 1404 arm sits a few bytes AFTER its 1402 sibling, which is what a
-  // correctly added `case 1404:` looks like in the compiled switch. Five
-  // independent arms is a much stronger identity check than a hash alone,
-  // because it says the port is IN the code path, not merely in the file.
+  // MEASURED on dids1404/goldhen.bin (real GoldHEN build):
+  //   size   298,776 B
+  //   head   e9 a6 16 00 00    -> entry 0x16AB (jmp rel32 = 0x16A6)
+  //   sha256 c5480587d99efc2e3cc132352d9b7cf052dd3068280f1686e7fbb37d57e9ba8b
+  //   chunks @ 64 KiB          -> 5
+  //
+  // Identity anchors, used as gates:
+  //   "[GoldHEN]"                       at 0x48C03
+  //   "Installing GoldHEN in Kernel..." adjacent to the tag
+  //   "GoldHEN is already loaded!"      at 0x48D13
+  //   no "[HEN]"                        (would signal a bare HEN stub)
   //
   // NOTHING IS LAUNCHED HERE. H4.go() is a separate call.
-  // ===================================================================
-  var H = { bin: null, map: null, fd: -1, size: 0x200000, done: 0,
+  // =====================================================================
+  var H = { bin: null, map: null, fd: -1, size: 0x100000, done: 0,
             ready: false, started: false, entry: 0, chunks: 0 };
   window.H4 = H;
 
-  var URL4 = "/patches/hen_1404_v2.bin";
-  var WANT_BYTES = 574464, WANT_ENTRY = 0x5990, CH = 0x10000;
-  var WANT_SHA = "15bcd0bb546e2164e2640bcded2fa8835d4f769b5043288c9636bc7ec37210fe";
+  var URL4 = "./goldhen.bin";
+  var WANT_BYTES = 298776, WANT_ENTRY = 0x16AB, CH = 0x10000;
+  var WANT_CHUNKS = 5;
+  var WANT_SHA = "c5480587d99efc2e3cc132352d9b7cf052dd3068280f1686e7fbb37d57e9ba8b";
 
   function L(tag, d){
     try {
@@ -50,11 +50,6 @@
   function hx2(v){ return (v < 16 ? "0" : "") + v.toString(16); }
   function E(){ var r = callAddr(libkernelBase.add32(off.k__error));
                 return p.read4(new int64(r.lo, r.hi)) | 0; }
-  function at(b, o, pat){
-    if (o + pat.length > b.length) return false;
-    for (var i = 0; i < pat.length; i++) if (b[o + i] !== pat[i]) return false;
-    return true;
-  }
   function findB(b, pat, from){
     for (var i = from || 0; i + pat.length <= b.length; i++) {
       var k = 0; while (k < pat.length && b[i + k] === pat[k]) k++;
@@ -80,24 +75,18 @@
     var sum = 0; for (var j = 0; j < n; j++) sum = (sum + b[j]) >>> 0;
     var head = ""; for (var k = 0; k < 6; k++) head += hx2(b[k]);
 
+    // Structural + identity gates for GoldHEN.  "no [HEN]" is included
+    // so a HEN-stub blob accidentally renamed goldhen.bin can't slip
+    // through -- GoldHEN proper does not use that tag.
     var g = {
-      bytes:      (n === WANT_BYTES),
-      head_e9:    (b[0] === 0xe9),
-      entry:      (H.entry === WANT_ENTRY),
-      chunks:     (H.chunks === 9),
-      range1404:  at(b, 0x59db, [0x66,0x2d,0xda,0x01,0x66,0x3d,0xa2,0x03]),
-      range1402:  (findB(b, [0x66,0x2d,0xda,0x01,0x66,0x3d,0xa0,0x03]) < 0),
-      cmpdi1404:  at(b, 0x1270c, [0x66,0x81,0xff,0x7c,0x05]),
-      cmpdi1402:  at(b, 0x126fe, [0x66,0x81,0xff,0x7a,0x05]),
-      patchdisp:  at(b, 0x2720,  [0x66,0x81,0x7c,0x24,0x16,0x7c,0x05]),
-      cmpsi1404:  at(b, 0x3b4c,  [0x66,0x81,0xfe,0x7c,0x05]),
-      cmpr14w:    at(b, 0x51e9,  [0x66,0x41,0x81,0xfe,0x7c,0x05]),
-      henTag:     (findB(b, A("[HEN]")) === 0xc960),
-      noGold:     (findB(b, A("[GoldHEN]")) < 0),
-      dataPath:   (findB(b, A("/data")) === 0xb850),
-      mmap1404:   (findB(b, [0x48,0x8d,0xb2,0xc0,0x39,0x3b,0x00]) >= 0),
-      noSuppress: (findB(b, [0x40,0x0f,0x95,0xc5,0x66,0x41,0x81,0xfc,
-                             0x7c,0x05,0x0f,0x95,0xc0,0x21,0xc5]) < 0)
+      bytes:        (n === WANT_BYTES),
+      head_e9:      (b[0] === 0xe9),
+      entry:        (H.entry === WANT_ENTRY),
+      chunks:       (H.chunks === WANT_CHUNKS),
+      goldTag:      (findB(b, A("[GoldHEN]")) >= 0),
+      goldInstall:  (findB(b, A("Installing GoldHEN")) >= 0),
+      goldLoaded:   (findB(b, A("already loaded")) >= 0),
+      noHenStub:    (findB(b, A("[HEN]")) < 0)
     };
     var fails = [];
     for (var kk in g) if (!g[kk]) fails.push(kk);
@@ -218,13 +207,13 @@
   H.go = function (confirm) {
     if (!H.ready) return "H4.check() has not passed";
     if (confirm !== "LAUNCH") return "pass the string LAUNCH to start it";
-    // ⛔ HEN restarts SceShellUI, which kills this process, which runs
-    // fdescfree, which runs the blockpool destructor 82627DA0 on every pool
-    // the fire left open. On 2026-12-05 that panicked the console with
-    // "failed to free DMEM: 2" AFTER a completely successful install. The
-    // fire's SAFE RELEASE stage zeroes pool+0x48/+0x4C so 82627df0 takes its
-    // jle and the destructor never calls 82478320. Refuse to launch until it
-    // has reported SAFE-TO-DIE.
+    // GoldHEN restarts SceShellUI as part of its install, which kills this
+    // process, which runs fdescfree, which runs the blockpool destructor
+    // 82627DA0 on every pool the fire left open. On 2026-12-05 that
+    // panicked the console with "failed to free DMEM: 2" AFTER a completely
+    // successful install. The fire's SAFE RELEASE stage zeroes
+    // pool+0x48/+0x4C so 82627DF0 takes its jle and the destructor never
+    // calls 82478320. Refuse to launch until it has reported SAFE-TO-DIE.
     if (window.__SR_SAFE !== true) {
       var srv = (window.__SR && window.__SR.VERDICT) || "never ran";
       L("GO", "REFUSED: safe release is " + srv);
@@ -243,10 +232,11 @@
     H.started = (rc === 0);
     L("GO", "pthread_create @" + pthr + " prologue 0x" + hx2(pb)
       + " rc " + rc + " handle " + handle + " entry 0x"
-      + H.entry.toString(16) + " STARTED=" + H.started);
+      + H.entry.toString(16) + " STARTED=" + H.started
+      + " (GoldHEN installing itself in kernel)");
     return JSON.stringify({ step: "go", rc: rc, handle: String(handle),
       pthread: String(pthr), entry: "0x" + H.entry.toString(16),
-      started: H.started, errno: rc ? E() : 0 });
+      started: H.started, payload: "GoldHEN", errno: rc ? E() : 0 });
   };
 
   return "H4 ready: H4.load() -> H4.mapit() -> H4.check() -> H4.go('LAUNCH')";

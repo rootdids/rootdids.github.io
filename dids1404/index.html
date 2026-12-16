@@ -50,23 +50,29 @@
 
   #sub{margin-top:8px;font-size:13px;color:var(--muted);font-family:var(--mono)}
 
-  #gobtn{margin-top:30px;width:min(70vw,420px);padding:28px 12px;
+  .btnrow{margin-top:30px;display:flex;flex-wrap:wrap;gap:14px;
+    width:min(90vw,720px);justify-content:center}
+  .gobtn{flex:1 1 300px;min-width:240px;max-width:340px;padding:24px 10px;
     background:var(--bg-tile);border:1px solid var(--border-hi);
     border-left:3px solid var(--purple-dim);
-    color:var(--purple-hi);font-size:42px;font-weight:700;letter-spacing:4px;
+    color:var(--purple-hi);font-size:28px;font-weight:700;letter-spacing:3px;
     font-family:var(--mono);cursor:pointer;
     transition:background .15s,border-color .15s,color .15s,transform .08s}
-  #gobtn:hover:not([disabled]){background:var(--bg-tile-hi);
+  .gobtn .sub{display:block;margin-top:6px;font-size:11px;
+    letter-spacing:.08em;color:var(--muted);font-weight:500}
+  .gobtn:hover:not([disabled]){background:var(--bg-tile-hi);
     border-color:var(--purple-hi);border-left-color:var(--purple-hi);
     color:var(--text)}
-  #gobtn:active:not([disabled]){transform:translateY(1px)}
-  #gobtn:focus{outline:3px solid var(--purple-hi);outline-offset:2px}
-  #gobtn[disabled]{color:var(--muted);border-color:var(--border);
+  .gobtn:active:not([disabled]){transform:translateY(1px)}
+  .gobtn:focus{outline:3px solid var(--purple-hi);outline-offset:2px}
+  .gobtn[disabled]{color:var(--muted);border-color:var(--border);
     border-left-color:var(--border);cursor:default}
-  #gobtn.done{color:#9affc2;border-color:#2f8151;border-left-color:#22c55e}
-  #gobtn.bad{color:var(--red);border-color:#7a3834;border-left-color:#7a3834}
+  .gobtn.done{color:#9affc2;border-color:#2f8151;border-left-color:#22c55e}
+  .gobtn.bad{color:var(--red);border-color:#7a3834;border-left-color:#7a3834}
+  .gobtn.gold{border-left-color:var(--gold)}
+  .gobtn.gold:hover:not([disabled]){border-left-color:var(--gold)}
 
-  #rail{width:min(70vw,420px);height:5px;margin-top:22px;
+  #rail{width:min(90vw,720px);height:5px;margin-top:22px;
     background:#1b1125;border:1px solid var(--border);
     border-radius:3px;overflow:hidden}
   #fill{height:100%;width:0;background:var(--purple-hi);
@@ -75,11 +81,11 @@
   #fill.bad{background:var(--red)}
 
   #gostat{margin-top:14px;min-height:22px;color:var(--muted);
-    font:13px/1.5 var(--mono);text-align:center;max-width:min(90vw,520px)}
+    font:13px/1.5 var(--mono);text-align:center;max-width:min(90vw,720px)}
   #gostat.ok{color:#9affc2}
   #gostat.bad{color:var(--red)}
 
-  #ckstat{margin-top:6px;min-height:18px;max-width:min(90vw,520px);
+  #ckstat{margin-top:6px;min-height:18px;max-width:min(90vw,720px);
     color:#6d5a85;font:11px/1.4 var(--mono);text-align:center;
     overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 
@@ -108,10 +114,13 @@
 <div id="state"></div><div id="out"></div>
 
 <main>
-  <h1>PS4 14.04 GoldHEN</h1>
-  <div id="sub">cold boot &middot; one press &middot; hit JB</div>
+  <h1>PS4 14.04 &mdash; one-click host</h1>
+  <div id="sub">cold boot &middot; one press &middot; pick a payload</div>
 
-  <button id="gobtn" disabled>WAIT</button>
+  <div class="btnrow">
+    <button id="gobtn-gh"  class="gobtn gold" disabled>WAIT<span class="sub">GoldHEN</span></button>
+    <button id="gobtn-dbg" class="gobtn"      disabled>WAIT<span class="sub">14.04 Debugger by dids &#x2764;&#xfe0f; &middot; TCP :744</span></button>
+  </div>
   <div id="rail"><div id="fill"></div></div>
   <div id="gostat"></div>
   <div id="ckstat"></div>
@@ -122,6 +131,10 @@
       14.04 HEN by
       <a class="credit-link" href="https://github.com/saudid0s/1404hen" target="_blank" rel="noopener">saudiD0s</a>
       &middot; online host adapter: <span class="credit-name">Dids</span>
+    </div>
+    <div class="credit-row">
+      14.04 Debugger by <span class="credit-name">Dids</span> &#x2764;&#xfe0f;
+      &middot; based on ps4debug-ng v1.3.4 (Pharaoh2k, 2026-11-05)
     </div>
     <div class="credit-row">
       RMG Discord:
@@ -151,27 +164,42 @@
 })();
 </script>
 
-<!-- The XHR shim.  MUST load before chain_afunix.js so the chain's first
-     XMLHttpRequest construction already sees the proxy. -->
-<script src="./shim.js?v=gold1404-01"></script>
+<!-- The /t-only XHR wrapper + __AUTO_START auto-runner.  MUST load before
+     chain_afunix.js so (a) the chain's log posts are caught and (b)
+     window.__cmdQ exists before the chain's REPL loop starts draining it. -->
+<script src="./shim.js?v=gold1404-02"></script>
 
 <script>
-/* UI pump: arm the button when the primitive is up, drive the progress bar
-   from window.__AUTO, tail window.__CKLOG under the status line. */
+/* UI pump: arm both buttons when the primitive is up, drive the shared
+   progress bar from window.__AUTO, tail window.__CKLOG under the status
+   line.  Pressing one button locks the other for the rest of the run. */
 (function(){
-  var b = document.getElementById("gobtn"),
-      s = document.getElementById("gostat"),
-      c = document.getElementById("ckstat"),
-      f = document.getElementById("fill"),
-      armed = false, pressed = false, waited = 0;
+  var bgh  = document.getElementById("gobtn-gh"),
+      bdbg = document.getElementById("gobtn-dbg"),
+      s    = document.getElementById("gostat"),
+      c    = document.getElementById("ckstat"),
+      f    = document.getElementById("fill"),
+      armed = false, pressed = false, waited = 0,
+      allBtns = [bgh, bdbg];
+
+  function setBtnLabel(btn, main, sub){
+    btn.innerHTML = "";
+    btn.appendChild(document.createTextNode(main));
+    if (sub){
+      var span = document.createElement("span");
+      span.className = "sub"; span.textContent = sub;
+      btn.appendChild(span);
+    }
+  }
 
   function enable(){
     if(armed || pressed) return;
     armed = true;
-    b.disabled = false;
-    b.textContent = "JB";
+    setBtnLabel(bgh,  "JB",      "GoldHEN");
+    setBtnLabel(bdbg, "JB",      "14.04 Debugger by dids ❤️ · TCP :744");
+    bgh.disabled = false; bdbg.disabled = false;
     s.textContent = "";
-    try { b.focus(); } catch(e){}
+    try { bgh.focus(); } catch(e){}
     if (window.__cleanBar) try { window.__cleanBar(); } catch(e){}
   }
 
@@ -182,21 +210,29 @@
     if (a && a.armed) { clearInterval(arm); enable(); return; }
     if (waited > 300000 && !armed) {
       clearInterval(arm);
-      b.className = "bad"; s.className = "bad";
+      allBtns.forEach(function(b){ b.className = b.className + " bad"; });
+      s.className = "bad";
       s.textContent = "primitive did not come up - cold boot and reload";
     }
   }, 1000);
 
-  var poll = null;
-  b.onclick = function(){
-    if (b.disabled || pressed) return;
-    pressed = true; b.disabled = true; b.textContent = "RUN";
+  function runMode(active, mode){
+    if (pressed) return;
+    pressed = true;
+    allBtns.forEach(function(b){
+      if (b !== active) { b.disabled = true; }
+    });
+    active.disabled = true;
+    setBtnLabel(active, "RUN", mode === "goldhen" ? "GoldHEN"
+                                                  : "14.04 Debugger · :744");
     s.className = ""; s.textContent = "";
-    try { window.__AUTO_START(); } catch(e){
-      s.className = "bad"; s.textContent = (e && e.message) || String(e);
+    try { window.__AUTO_START(mode); } catch(e){
+      s.className = "bad";
+      s.textContent = (e && e.message) || String(e);
+      active.className = active.className + " bad";
       return;
     }
-    poll = setInterval(function(){
+    var poll = setInterval(function(){
       var a = window.__AUTO;
       if (!a) return;
       var tot = a.total || 7;
@@ -206,21 +242,32 @@
         if (L && L.length) c.textContent = L[L.length - 1];
       } catch(e){}
       if (a.state === "running") {
-        b.textContent = "RUN " + (a.step || 0) + "/" + tot;
+        setBtnLabel(active, "RUN " + (a.step || 0) + "/" + tot,
+                    mode === "goldhen" ? "GoldHEN"
+                                       : "14.04 Debugger · :744");
         s.textContent = a.phase || "";
       } else if (a.state === "done") {
         clearInterval(poll);
         f.className = "done"; f.style.width = "100%";
-        b.className = "done"; b.textContent = "DONE";
-        s.className = "ok"; s.textContent = a.phase || "GoldHEN launched";
+        active.className = active.className.replace(/\s*bad\b/, "") + " done";
+        setBtnLabel(active, "DONE",
+                    mode === "goldhen" ? "GoldHEN running"
+                                       : "14.04 Debugger · :744");
+        s.className = "ok"; s.textContent = a.phase || "launched";
       } else if (a.state === "failed") {
         clearInterval(poll);
         f.className = "bad";
-        b.className = "bad"; b.textContent = "STOP";
+        active.className = active.className + " bad";
+        setBtnLabel(active, "STOP",
+                    mode === "goldhen" ? "GoldHEN"
+                                       : "14.04 Debugger");
         s.className = "bad"; s.textContent = a.err || "stopped";
       }
     }, 1000);
-  };
+  }
+
+  bgh.onclick  = function(){ if (!bgh.disabled)  runMode(bgh,  "goldhen"); };
+  bdbg.onclick = function(){ if (!bdbg.disabled) runMode(bdbg, "ps4debug"); };
 })();
 </script>
 
@@ -231,7 +278,7 @@
 (function(){
   var m = document.createElement("script");
   m.type = "module";
-  m.src = "./chain_afunix.js?v=gold1404-01";
+  m.src = "./chain_afunix.js?v=gold1404-02";
   document.body.appendChild(m);
 })();
 </script>

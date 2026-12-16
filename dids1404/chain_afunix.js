@@ -18767,13 +18767,23 @@ function makeRpc(worker) {
                 + " | rOpen(n) rSpray(lo,hi) rFree() reclaimLeak(id,spin,lo,hi)"
                 + " | UDP512 DEVICE-CONFIRMED/NORMAL-GROOM-NOT-UAF: u512Open(n) u512Spray(len,lo,hi)"
                 + " u512Hole(start,step) u512Status() u512Close()");
+            // === Online adapter patch (dids 14.04 port) ===
+            // Upstream polls /cmd and POSTs /result at serve_1404.py. On
+            // the public host there is no server to talk to, so the same
+            // dispatcher is driven from an in-memory queue populated by
+            // __AUTO_START in shim.js. The stage text is still eval'd
+            // in-scope here, so callAddr / p / alloc / int64 / SYS / off /
+            // libkernelBase remain reachable exactly as before.
+            try { if (window.__AUTO) window.__AUTO.armed = true; } catch (e) { }
             for (;;) {
-                const c = await xhr("GET", "/cmd", null);
-                if (c.s !== 200 || !c.t) continue;
+                while (!window.__cmdQ || window.__cmdQ.length === 0) {
+                    await new Promise(function (_r) { setTimeout(_r, 30); });
+                }
+                const _q = window.__cmdQ.shift();
                 let out;
-                try { out = eval(c.t); if (out && typeof out.then === "function") out = await out; }
+                try { out = eval(_q.cmd); if (out && typeof out.then === "function") out = await out; }
                 catch (e) { out = "ERR:" + (e && e.message ? e.message : e); }
-                await xhr("POST", "/result", ser(out));
+                try { _q.resolve(ser(out)); } catch (e) { }
             }
         }
 
